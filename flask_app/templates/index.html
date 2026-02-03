@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Height Predictor - Machine Learning</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            max-width: 500px;
+            width: 100%;
+            animation: slideIn 0.5s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            color: #333;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+            font-size: 1.05em;
+        }
+
+        input[type="number"] {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: all 0.3s ease;
+            background-color: #f9f9f9;
+        }
+
+        input[type="number"]:focus {
+            outline: none;
+            border-color: #667eea;
+            background-color: white;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 25px;
+        }
+
+        button {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.05em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .predict-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .predict-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .predict-btn:active {
+            transform: translateY(0);
+        }
+
+        .predict-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .info-btn {
+            background-color: #f0f0f0;
+            color: #333;
+            border: 2px solid #e0e0e0;
+        }
+
+        .info-btn:hover {
+            background-color: #e8e8e8;
+            border-color: #d0d0d0;
+        }
+
+        .result {
+            background: #f0f7ff;
+            border-left: 5px solid #667eea;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 25px;
+            display: none;
+            animation: fadeIn 0.4s ease-out;
+        }
+
+        .result.show {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .result h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.2em;
+        }
+
+        .result-item {
+            margin-bottom: 12px;
+            color: #333;
+        }
+
+        .result-label {
+            font-weight: 600;
+            color: #555;
+        }
+
+        .result-value {
+            color: #764ba2;
+            font-weight: 700;
+            font-size: 1.2em;
+        }
+
+        .error {
+            background: #ffe8e8;
+            border-left: 5px solid #e74c3c;
+            color: #c0392b;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .error.show {
+            display: block;
+            animation: fadeIn 0.4s ease-out;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .spinner {
+            border: 4px solid #f0f0f0;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .info-section {
+            background: #f9f9f9;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 25px;
+            display: none;
+        }
+
+        .info-section.show {
+            display: block;
+            animation: fadeIn 0.4s ease-out;
+        }
+
+        .info-section h4 {
+            color: #333;
+            margin-bottom: 12px;
+            font-size: 1.1em;
+        }
+
+        .info-section p {
+            color: #666;
+            line-height: 1.6;
+            margin-bottom: 8px;
+            font-family: 'Courier New', monospace;
+        }
+
+        .unit-info {
+            font-size: 0.9em;
+            color: #999;
+            margin-top: 15px;
+            text-align: center;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 25px;
+            }
+
+            .header h1 {
+                font-size: 2em;
+            }
+
+            button {
+                padding: 12px;
+                font-size: 0.95em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📏 Height Predictor</h1>
+            <p>Using Machine Learning (Linear Regression)</p>
+        </div>
+
+        <div class="form-group">
+            <label for="weight">Enter Weight (kg):</label>
+            <input 
+                type="number" 
+                id="weight" 
+                placeholder="e.g., 72"
+                step="0.1"
+                min="0"
+            >
+        </div>
+
+        <div class="button-group">
+            <button class="predict-btn" onclick="predictHeight()">Predict Height</button>
+            <button class="info-btn" onclick="toggleInfo()">Model Info</button>
+        </div>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p style="color: #667eea; margin-top: 10px;">Predicting...</p>
+        </div>
+
+        <div class="error" id="error"></div>
+
+        <div class="result" id="result">
+            <h3>✨ Prediction Result</h3>
+            <div class="result-item">
+                <span class="result-label">Weight Input:</span>
+                <span class="result-value" id="resultWeight"></span> kg
+            </div>
+            <div class="result-item">
+                <span class="result-label">Predicted Height:</span>
+                <span class="result-value" id="resultHeight"></span> cm
+            </div>
+            <div class="result-item" id="resultMessage" style="margin-top: 15px; color: #666;">
+            </div>
+        </div>
+
+        <div class="info-section" id="infoSection">
+            <h4>📊 Model Information</h4>
+            <p>Equation: <span id="modelEquation">Loading...</span></p>
+            <p>Coefficient (Slope): <span id="coefficient">Loading...</span></p>
+            <p>Intercept: <span id="intercept">Loading...</span></p>
+            <div class="unit-info">
+                <p>This model was trained on real height-weight data using Linear Regression.</p>
+            </div>
+        </div>
+
+        
+    </div>
+
+    <script>
+        // Handle Enter key press
+        document.getElementById('weight').addEventListener('keypress', function(event) {
+            if (event.key === 'Enter') {
+                predictHeight();
+            }
+        });
+
+        function showError(message) {
+            const errorDiv = document.getElementById('error');
+            errorDiv.textContent = '❌ ' + message;
+            errorDiv.classList.add('show');
+            document.getElementById('result').classList.remove('show');
+        }
+
+        function hideError() {
+            document.getElementById('error').classList.remove('show');
+        }
+
+        function predictHeight() {
+            const weight = document.getElementById('weight').value;
+
+            // Validation
+            if (!weight || weight <= 0) {
+                showError('Please enter a valid weight greater than 0');
+                return;
+            }
+
+            // Show loading state
+            document.getElementById('loading').classList.add('show');
+            hideError();
+            document.getElementById('result').classList.remove('show');
+
+            // Make API call
+            fetch('/predict', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ weight: parseFloat(weight) })
+            })
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('loading').classList.remove('show');
+
+                if (data.success) {
+                    // Display result
+                    document.getElementById('resultWeight').textContent = data.weight;
+                    document.getElementById('resultHeight').textContent = data.predicted_height;
+                    document.getElementById('resultMessage').textContent = data.message;
+                    document.getElementById('result').classList.add('show');
+                    hideError();
+                } else {
+                    showError(data.error);
+                }
+            })
+            .catch(error => {
+                document.getElementById('loading').classList.remove('show');
+                showError('An error occurred: ' + error);
+            });
+        }
+
+        function toggleInfo() {
+            const infoSection = document.getElementById('infoSection');
+            infoSection.classList.toggle('show');
+
+            if (infoSection.classList.contains('show')) {
+                loadModelInfo();
+            }
+        }
+
+        function loadModelInfo() {
+            fetch('/info')
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('coefficient').textContent = data.coefficient;
+                document.getElementById('intercept').textContent = data.intercept;
+                document.getElementById('modelEquation').textContent = data.equation;
+            })
+            .catch(error => {
+                console.error('Error loading model info:', error);
+                document.getElementById('coefficient').textContent = 'Error loading';
+            });
+        }
+
+        // Clear error when typing
+        document.getElementById('weight').addEventListener('input', function() {
+            if (this.value && this.value > 0) {
+                hideError();
+            }
+        });
+    </script>
+</body>
+</html>
